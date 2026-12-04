@@ -1,12 +1,12 @@
 import { useState } from "react";
 import { Bar, BarChart, CartesianGrid, Cell, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import type { Ctx } from "../App";
-import { formatMoney, monthLabel, monthlyTrend, shiftMonth, summarize, todayISO, monthOf } from "../money";
+import { formatMoney, periodLabel, monthlyTrend, shiftMonth, summarize, todayISO, periodKey } from "../money";
 
 export function Overview({ ctx }: { ctx: Ctx }) {
-  const [month, setMonth] = useState(monthOf(todayISO()));
-  const s = summarize(ctx.txs, ctx.cats, month);
-  const trend = monthlyTrend(ctx.txs, month);
+  const [month, setMonth] = useState(periodKey(todayISO(), ctx.startDay));
+  const s = summarize(ctx.txs, ctx.cats, month, ctx.startDay);
+  const trend = monthlyTrend(ctx.txs, month, ctx.startDay);
   const pie = s.byCategory.filter((r) => r.spent > 0).map((r) => ({ name: r.name, value: r.spent / 100, color: r.color }));
   const budgeted = s.byCategory.filter((r) => r.budget !== null);
 
@@ -14,7 +14,7 @@ export function Overview({ ctx }: { ctx: Ctx }) {
     <>
       <div className="month-nav">
         <button onClick={() => setMonth(shiftMonth(month, -1))} aria-label="Previous month">‹</button>
-        <h2>{monthLabel(month)}</h2>
+        <h2>{periodLabel(month, ctx.startDay)}</h2>
         <button onClick={() => setMonth(shiftMonth(month, 1))} aria-label="Next month">›</button>
       </div>
 

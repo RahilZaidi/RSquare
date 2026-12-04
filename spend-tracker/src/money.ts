@@ -12,6 +12,25 @@ export function parseMoney(input: string): number | null {
 export const centsToInput = (c: number) => (c / 100).toFixed(2);
 
 export const monthOf = (date: string) => date.slice(0, 7);
+
+/**
+ * Budget period a date belongs to, as a "YYYY-MM" key. With startDay 1 this is the calendar month.
+ * With startDay 26, the period running 26 Nov – 25 Dec is keyed "…-12" (named after the month it ends in).
+ */
+export function periodKey(date: string, startDay: number): string {
+  const month = monthOf(date);
+  return startDay > 1 && Number(date.slice(8, 10)) >= startDay ? shiftMonth(month, 1) : month;
+}
+
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+/** "December 2026", or "26 Nov – 25 Dec 2026" when the period doesn't start on the 1st. */
+export function periodLabel(key: string, startDay: number): string {
+  if (startDay <= 1) return monthLabel(key);
+  const prev = shiftMonth(key, -1);
+  const [py, pm] = prev.split("-").map(Number);
+  const [y, m] = key.split("-").map(Number);
+  return `${startDay} ${MONTHS[pm - 1]}${py !== y ? " " + py : ""} – ${startDay - 1} ${MONTHS[m - 1]} ${y}`;
+}
 export const todayISO = () => {
   const d = new Date();
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
@@ -29,11 +48,11 @@ export const monthLabel = (month: string, long = true) => {
 export interface CategoryRow { id: number | null; name: string; color: string; spent: number; budget: number | null }
 export interface MonthSummary { spent: number; income: number; byCategory: CategoryRow[] }
 
-export function summarize(txs: Transaction[], cats: Category[], month: string): MonthSummary {
+export function summarize(txs: Transaction[], cats: Category[], month: string, startDay = 1): MonthSummary {
   let spent = 0, income = 0;
   const per = new Map<number | null, number>();
   for (const t of txs) {
-    if (monthOf(t.date) !== month) continue;
+    if (periodKey(t.date, startDay) !== month) continue;
     if (t.kind === "income") { income += t.amount_cents; continue; }
     spent += t.amount_cents;
     per.set(t.category_id, (per.get(t.category_id) ?? 0) + t.amount_cents);
@@ -46,10 +65,10 @@ export function summarize(txs: Transaction[], cats: Category[], month: string): 
   return { spent, income, byCategory: rows };
 }
 
-export function monthlyTrend(txs: Transaction[], endMonth: string, count = 6) {
+export function monthlyTrend(txs: Transaction[], endMonth: string, startDay = 1, count = 6) {
   return Array.from({ length: count }, (_, i) => {
     const m = shiftMonth(endMonth, i - (count - 1));
-    const spent = txs.filter((t) => t.kind === "expense" && monthOf(t.date) === m).reduce((a, t) => a + t.amount_cents, 0);
+    const spent = txs.filter((t) => t.kind === "expense" && periodKey(t.date, startDay) === m).reduce((a, t) => a + t.amount_cents, 0);
     return { month: monthLabel(m, false), spent: spent / 100 };
   });
 }

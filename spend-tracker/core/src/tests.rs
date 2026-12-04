@@ -207,3 +207,15 @@ fn copy_to_new_location_refuses_to_overwrite() {
     assert_eq!(moved.list_transactions(None, None).unwrap().len(), 1);
     assert!(db.copy_to_new_location(&dest).is_err());
 }
+
+#[test]
+fn settings_round_trip_and_survive_backup() {
+    let dir = tempfile::tempdir().unwrap();
+    let db = Db::open(&dir.path().join("a.db")).unwrap();
+    assert_eq!(db.get_setting("budget_start_day").unwrap(), None);
+    db.set_setting("budget_start_day", "26").unwrap();
+    db.set_setting("budget_start_day", "27").unwrap();
+    assert_eq!(db.get_setting("budget_start_day").unwrap().as_deref(), Some("27"));
+    db.backup_to(&dir.path().join("b.db")).unwrap();
+    assert_eq!(Db::open(&dir.path().join("b.db")).unwrap().get_setting("budget_start_day").unwrap().as_deref(), Some("27"));
+}

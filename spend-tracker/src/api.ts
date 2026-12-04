@@ -5,6 +5,8 @@ import type {
 export const isDesktop = typeof window !== "undefined" && "__TAURI_INTERNALS__" in window;
 
 export interface Api {
+  getSetting(key: string): Promise<string | null>;
+  setSetting(key: string, value: string): Promise<void>;
   listCategories(): Promise<Category[]>;
   addCategory(c: NewCategory): Promise<Category>;
   updateCategory(id: number, c: NewCategory): Promise<void>;
@@ -27,6 +29,8 @@ export interface Api {
 async function desktopApi(): Promise<Api> {
   const { invoke } = await import("@tauri-apps/api/core");
   return {
+    getSetting: (key) => invoke("get_setting", { key }),
+    setSetting: (key, value) => invoke("set_setting", { key, value }),
     listCategories: () => invoke("list_categories"),
     addCategory: (category) => invoke("add_category", { category }),
     updateCategory: (id, category) => invoke("update_category", { id, category }),
@@ -62,6 +66,8 @@ function demoApi(): Api {
   const mutate = <T,>(f: (s: Store) => T): Promise<T> => { const s = load(); const r = f(s); save(s); return Promise.resolve(r); };
   const unsupported = () => Promise.reject(new Error("Not available in the browser demo. Use the desktop app."));
   return {
+    getSetting: (key) => Promise.resolve(localStorage.getItem(KEY + ":" + key)),
+    setSetting: (key, value) => Promise.resolve(void localStorage.setItem(KEY + ":" + key, value)),
     listCategories: () => Promise.resolve(load().cats.sort((a, b) => a.name.localeCompare(b.name))),
     addCategory: (c) => mutate((s) => { const n = { ...c, id: s.next++ }; s.cats.push(n); return n; }),
     updateCategory: (id, c) => mutate((s) => { s.cats = s.cats.map((x) => (x.id === id ? { ...c, id } : x)); }),

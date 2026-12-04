@@ -15,6 +15,9 @@ export interface Ctx {
   cats: Category[];
   txs: Transaction[];
   recurring: Recurring[];
+  /** Day of the month a budget period starts on (1 = calendar months). */
+  startDay: number;
+  setStartDay: (d: number) => Promise<boolean>;
   reload: () => Promise<void>;
   run: (f: () => Promise<unknown>) => Promise<boolean>;
 }
@@ -24,15 +27,20 @@ export default function App() {
   const [cats, setCats] = useState<Category[]>([]);
   const [txs, setTxs] = useState<Transaction[]>([]);
   const [recurring, setRecurring] = useState<Recurring[]>([]);
+  const [startDay, setStartDayState] = useState(1);
   const [tab, setTab] = useState<Tab>("Overview");
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => { apiPromise.then(setApi); }, []);
 
   const reload = useCallback(async () => {
-    if (!api) return;
+    const setStartDay = (d: number) => run(() => api!.setSetting("budget_start_day", String(d)));
+
+  if (!api) return;
     const [c, t, r] = await Promise.all([api.listCategories(), api.listTransactions(), api.listRecurring()]);
+    const d = Number(await api.getSetting("budget_start_day"));
     setCats(c); setTxs(t); setRecurring(r);
+    setStartDayState(Number.isInteger(d) && d >= 1 && d <= 28 ? d : 1);
   }, [api]);
 
   useEffect(() => { reload().catch((e) => setError(String(e))); }, [reload]);
@@ -43,8 +51,10 @@ export default function App() {
     catch (e) { setError(e instanceof Error ? e.message : String(e)); return false; }
   }, [reload]);
 
+  const setStartDay = (d: number) => run(() => api!.setSetting("budget_start_day", String(d)));
+
   if (!api) return <div className="loading">Loading…</div>;
-  const ctx: Ctx = { api, cats, txs, recurring, reload, run };
+  const ctx: Ctx = { api, cats, txs, recurring, startDay, setStartDay, reload, run };
 
   return (
     <div className="app">

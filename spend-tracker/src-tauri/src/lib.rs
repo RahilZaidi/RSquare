@@ -37,6 +37,16 @@ fn lock<'a>(s: &'a State<AppState>) -> Result<std::sync::MutexGuard<'a, Db>> {
     s.db.lock().map_err(|_| Error::Invalid("database lock poisoned".into()))
 }
 
+// ---- settings ----
+#[tauri::command]
+fn get_setting(s: State<AppState>, key: String) -> Result<Option<String>> {
+    lock(&s)?.get_setting(&key)
+}
+#[tauri::command]
+fn set_setting(s: State<AppState>, key: String, value: String) -> Result<()> {
+    lock(&s)?.set_setting(&key, &value)
+}
+
 // ---- categories ----
 #[tauri::command]
 fn list_categories(s: State<AppState>) -> Result<Vec<Category>> {
@@ -160,6 +170,8 @@ pub fn run() {
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
+            get_setting,
+            set_setting,
             list_categories,
             add_category,
             update_category,

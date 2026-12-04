@@ -7,6 +7,17 @@ export function Categories({ ctx }: { ctx: Ctx }) {
   const [color, setColor] = useState("#4a7fc1");
 
   return (
+    <>
+    <section className="card">
+      <h3>Budget month</h3>
+      <label className="check">
+        My budget month starts on day
+        <select value={ctx.startDay} onChange={(e) => ctx.setStartDay(Number(e.target.value))} aria-label="Budget month start day">
+          {Array.from({ length: 28 }, (_, i) => i + 1).map((d) => <option key={d} value={d}>{d}</option>)}
+        </select>
+      </label>
+      <p className="hint">{ctx.startDay === 1 ? "Budgets follow calendar months." : `Budgets run from the ${ctx.startDay}th to the ${ctx.startDay - 1}th. A period is named after the month it ends in.`} Applies to the Overview and budget progress; your data isn’t changed.</p>
+    </section>
     <section className="card">
       <h3>Categories &amp; monthly budgets</h3>
       <table>
@@ -34,6 +45,7 @@ export function Categories({ ctx }: { ctx: Ctx }) {
         <button className="primary" type="submit">Add category</button>
       </form>
     </section>
+    </>
   );
 }
 
